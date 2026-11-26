@@ -45,6 +45,11 @@ def score_s2(hz: dict, cfg: dict) -> dict:
             "detail": f"✅ < {c['bull_pct_of_baseline']}% за {c['bull_weeks']} седм.; ❌ > {c['bear_pct_of_baseline']}% за {c['bear_weeks']} седм."}
 
 
+def _cushing(eia: dict) -> str:
+    v = eia.get("cushing_last_mbbl")
+    return "няма данни" if v is None else f"{v:.1f} млн. б."
+
+
 def score_s3(eia: dict, cfg: dict) -> dict:
     c = cfg["series3_eia"]
     if not eia.get("ok"):
@@ -68,7 +73,7 @@ def score_s3(eia: dict, cfg: dict) -> dict:
             "value": (f"посл. промяна {eia['last_change_mbbl']:+.1f} млн.; "
                       f"{eia['consecutive_draws']} поредни изтегляния; "
                       f"откл. от нормата ({w} седм. ср.): {avg_dev:+.1f} млн./седм."),
-            "detail": f"✅ ср. отклонение ≤ {c['bull_avg_deviation_mbbl']:.0f} млн.; ❌ {c['bear_consecutive_builds']} поредни builds над нормата. Cushing: {eia['cushing_last_mbbl']:.1f} млн. б."}
+            "detail": f"✅ ср. отклонение ≤ {c['bull_avg_deviation_mbbl']:.0f} млн.; ❌ {c['bear_consecutive_builds']} поредни builds над нормата. Cushing: {_cushing(eia)}"}
 
 
 def score_s5(cot: dict, cfg: dict, others_tight: bool) -> dict:
