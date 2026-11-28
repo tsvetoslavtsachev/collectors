@@ -5,6 +5,7 @@ prices:
   wti_flat_ticker: "CL=F"
   brent_flat_ticker: "BZ=F"
   brent_contract_prefix: "BZ"        # Yahoo: BZ<код на месец><гг>.NYM
+  wti_contract_prefix: "CL"          # Yahoo: CL<код на месец><гг>.NYM (ПРОЛЕТР8: последният бар на CL=F)
   contract_suffix: ".NYM"
   history_days: 400
 

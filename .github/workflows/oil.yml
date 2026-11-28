@@ -8,7 +8,10 @@ name: oil
 on:
   schedule:
     - cron: "45 15 * * 3"   # Wed, ~75 min after EIA weekly
-    - cron: "0 16 * * 5"    # Fri weekly composite
+    # ПРОЛЕТР8: петъкът се пише в събота. Главният ход го пуска местната задача \oil-sabota
+    # (събота 07:00 местно, collectors/oil/sabota.py) преди часовника на светлините; този крон
+    # е само резерва, ако компютърът е спрял (GitHub закъснява с 6 до 8 часа).
+    - cron: "0 9 * * 6"     # Sat: резерва за петъчния запис
   workflow_dispatch:
 
 permissions:

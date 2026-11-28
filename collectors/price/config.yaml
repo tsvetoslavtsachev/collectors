@@ -220,6 +220,10 @@ price:
   px_dba_daily:    {symbol: "DBA", name: "Invesco DB Agriculture", category: "Commodity"}
   px_pdbc_daily:   {symbol: "PDBC", name: "Invesco Optimum Yield Cmdty", category: "Commodity"}
   px_cper_daily:   {symbol: "CPER", name: "United States Copper Index", category: "Commodity"}
+  # ПРОЛЕТР8 (26.11.2026): газът в Европа за светлините и блока „Суровините“, вместо ръчния кеш
+  # на СТАГ1 (точка от обед). Фючърс, първият договор (EUR/MWh, ICE Endex); при смяна на договора
+  # серията прескача, без корекция. Не е ETF, въпреки семейството по подразбиране.
+  px_ttf_daily:    {symbol: "TTF=F", name: "Dutch TTF Natural Gas front month (EUR/MWh, ICE Endex futures)", category: "Commodity"}
   px_weat_daily:   {symbol: "WEAT", name: "Teucrium Wheat Fund", category: "Commodity"}
   px_corn_daily:   {symbol: "CORN", name: "Teucrium Corn Fund", category: "Commodity"}
   px_pall_daily:   {symbol: "PALL", name: "Aberdeen Palladium ETF", category: "Commodity"}
