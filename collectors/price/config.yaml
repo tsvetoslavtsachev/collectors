@@ -224,6 +224,11 @@ price:
   # на СТАГ1 (точка от обед). Фючърс, първият договор (EUR/MWh, ICE Endex); при смяна на договора
   # серията прескача, без корекция. Не е ETF, въпреки семейството по подразбиране.
   px_ttf_daily:    {symbol: "TTF=F", name: "Dutch TTF Natural Gas front month (EUR/MWh, ICE Endex futures)", category: "Commodity"}
+  # ПРОЛЕТР10 (30.11.2026), по думите на Ц.: медта и биткойнът като цена, не през фонд (CPER, IBIT).
+  # Медта: фючърс, първият договор на COMEX (долари за паунд); при смяна на договора серията прескача.
+  # Биткойнът се търгува и в събота и неделя; дневният бар на Yahoo е денят по UTC, „петък“ е барът на петъка.
+  px_hg_daily:     {symbol: "HG=F", name: "Copper front month (USD/lb, COMEX futures)", category: "Commodity"}
+  px_btc_usd_daily: {symbol: "BTC-USD", name: "Bitcoin in US dollars (Yahoo, UTC day)", category: "Crypto"}
   px_weat_daily:   {symbol: "WEAT", name: "Teucrium Wheat Fund", category: "Commodity"}
   px_corn_daily:   {symbol: "CORN", name: "Teucrium Corn Fund", category: "Commodity"}
   px_pall_daily:   {symbol: "PALL", name: "Aberdeen Palladium ETF", category: "Commodity"}
