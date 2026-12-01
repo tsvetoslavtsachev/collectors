@@ -123,19 +123,24 @@ def main() -> int:
     missing = sorted(set(exp) - {r["series_id"] for r in pushed})
     if missing:
         print(f"  ! MISSING from raw (not even attempted): {missing}")
-    loud = loud_failures(raw)
+    loud = loud_failures(raw, cfg)
     for why in loud:
         print(f"::error::ИЛЮ3 В5 {why}")
     return LOUD_RC if loud else 0
 
 
-LOUD_RC = 3   # ИЛЮ3 В5: записът е минал, но глава или мост са паднали; vrm.yml червенее в края
+LOUD_RC = 3   # ИЛЮ3 В5: записът е минал, но глава, мост или серия са паднали; vrm.yml червенее в края
 
 
-def loud_failures(raw: dict) -> list:
+def loud_failures(raw: dict, cfg: dict | None = None) -> list:
     """ИЛЮ3 В5 (22.11.2026): отхвърлена глава от Министерството и застоял, празен или
     подменен ценови архив за mkt_vix / mkt_move. Серията се пропуска или остава от FRED,
-    но ходът не бива да е зелен."""
+    но ходът не бива да е зелен.
+
+    ПРОЦЕСМ3 (01.12.2026): същото за всяка серия, чието теглене е върнало грешка
+    (ok False или __error__), например обикновена серия от FRED или yfinance. Успешните
+    серии вече са записани; ходът само червенее в края. Изключение са ръчните ISM слотове
+    (cfg["manual"]["series"]): по замисъл липсват в CI на всеки ход (вж. [i] реда в main)."""
     import importlib
     out = []
     ff = sys.modules.get(f"{__package__}.fetch_fred")
@@ -146,6 +151,14 @@ def loud_failures(raw: dict) -> list:
         blk = raw.get(sid)
         if isinstance(blk, dict) and blk.get("ok") is False:
             out.append(f"{sid}: {blk.get('error')}")
+    expected_absent = set((cfg or {}).get("manual", {}).get("series", {}))
+    for sid, blk in raw.items():
+        if sid in fb.ARCHIVE_MAP or sid in expected_absent or not isinstance(blk, dict):
+            continue
+        if "__error__" in blk:
+            out.append(f"{sid}: fetch failed ({blk['__error__']})")
+        elif blk.get("ok") is False:
+            out.append(f"{sid}: fetch failed ({blk.get('error')})")
     return out
 
 

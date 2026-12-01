@@ -107,3 +107,48 @@ def test_treasury_point_is_replaced_by_fred_on_the_next_run(monkeypatch):
     fri = [r for r in store.records if r["as_of"] == "2026-11-20"]
     assert len(fri) == 1 and fri[0]["source"] == "FRED DGS10" and fri[0]["value"] == 4.92
     assert fetch_fred.LOUD == []                      # общият ден съвпада: нищо червено
+
+
+# ПРОЦЕСМ3 (01.12.2026): обикновена серия, чието теглене е паднало, също прави хода червен,
+# СЛЕД като успешните серии са записани. Ръчните слотове (ISM, манган) липсват по замисъл в CI
+# и не червенеят. Без мрежа: assemble и push са подменени.
+
+def _main_capture(monkeypatch, raw):
+    pushed = {}
+
+    def push(r):
+        pushed.update({k: v for k, v in r.items() if v.get("ok")})
+        return [{"series_id": k, "rows": 1, "as_of": "2026-11-20"} if v.get("ok")
+                else {"series_id": k, "rows": None, "skipped": v.get("error")} for k, v in r.items()]
+    monkeypatch.setattr(run.to_datacore, "assert_safe_root", lambda: None)
+    monkeypatch.setattr(run.to_datacore, "push", push)
+    monkeypatch.setattr(run, "assemble", lambda cfg: raw)
+    monkeypatch.setattr(run.sys, "argv", ["run"])
+    return run.main(), pushed
+
+
+_GOOD = {"mkt_vix": {"ok": True, "records": []}, "mkt_move": {"ok": True, "records": []},
+         "macro_u6": {"ok": True, "records": []},
+         "macro_ism_mfg": {"ok": False, "error": "manual slot absent"},       # по замисъл
+         "macro_mn_ore_cny": {"ok": False, "error": "manual slot absent"}}     # по замисъл
+
+
+def test_plain_series_all_fetched_is_green(monkeypatch):
+    rc, pushed = _main_capture(monkeypatch, dict(_GOOD))
+    assert rc == 0 and "macro_u6" in pushed
+
+
+def test_mutation_failed_plain_fred_series_makes_the_run_red(monkeypatch, capsys):
+    raw = dict(_GOOD, macro_continued_claims={"ok": False, "error": "HTTPError: 500"})
+    rc, pushed = _main_capture(monkeypatch, raw)
+    assert rc == run.LOUD_RC == 3
+    assert "macro_u6" in pushed                       # успешното е записано
+    out = capsys.readouterr().out
+    assert "::error::" in out and "macro_continued_claims" in out
+    assert "macro_ism_mfg" not in run.loud_failures(raw, {"manual": {"series": {"macro_ism_mfg": {}}}})
+
+
+def test_mutation_safe_error_shape_makes_the_run_red(monkeypatch):
+    raw = dict(_GOOD, macro_u6=run._safe(lambda: 1 / 0))
+    rc, _ = _main_capture(monkeypatch, raw)
+    assert rc == 3
