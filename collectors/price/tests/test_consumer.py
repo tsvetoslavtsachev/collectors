@@ -158,9 +158,22 @@ def main() -> int:
                 and abs(ohlcv["Low"]["SPY"][d24] - 85.5) < 1e-9)
 
         # c3 source map ------------------------------------------------------------------
-        ohlcv2, src2 = consumer.read_base_ohlcv(["SPY", "QQQ", "^VIX"], root=tmp, period="max")
+        # The "unmapped" probe is a made-up ticker that no config will ever carry. It used to be
+        # ^VIX, which went stale when ИЛЮ3 (0f1330c) mapped ^VIX -> px_vix_daily (red CI from
+        # 22.11.2026). A real ticker as the probe would rot the same way the day it is added.
+        _NEVER = "ZZZ-NOT-A-TICKER-0"
+        ohlcv2, src2 = consumer.read_base_ohlcv(["SPY", "QQQ", _NEVER, "^VIX"], root=tmp,
+                                                period="max")
         g.check("c3 SPY base", src2.get("SPY") == consumer.SRC_BASE, str(src2.get("SPY")))
-        g.check("c3 ^VIX unmapped", src2.get("^VIX") == consumer.SRC_UNMAPPED, str(src2.get("^VIX")))
+        g.check("c3 a ticker absent from config is unmapped",
+                _NEVER not in consumer.symbol_to_series()
+                and src2.get(_NEVER) == consumer.SRC_UNMAPPED, str(src2.get(_NEVER)))
+        # ^VIX follows the CURRENT config: mapped to its series, so with no bars in this temp
+        # archive it is a fallback candidate (omitted), not "unmapped".
+        vix_sid = consumer.symbol_to_series().get("^VIX")
+        g.check("c3 ^VIX resolves per config (px_vix_daily, mapped-but-absent -> omitted)",
+                vix_sid == "px_vix_daily" and "^VIX" not in src2
+                and "^VIX" not in ohlcv2["Close"].columns, f"sid={vix_sid} src={src2.get('^VIX')}")
         g.check("c3 QQQ mapped-but-absent omitted (fallback candidate)",
                 "QQQ" not in src2 and "QQQ" not in ohlcv2["Close"].columns)
 
