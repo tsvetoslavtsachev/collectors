@@ -1712,6 +1712,10 @@ price:
   # here + a WHY comment, never code. Honest label: register_catalog stamps these
   # survivorship: "curated-watchlist" (not "current-members-only") + backtest_valid:false;
   # the description says NOT an index member. Same fetch/push/daily path as every stock.
+  # ПРОЛЕТР12 (01.12.2026), по думите на Ц.: двете нови имена на AI-вълната като цена, Anthropic и SpaceX.
+  # Листнати тази година, не са в S&P 500, затова тук (curated-offindex), а не в блока на индекса.
+  # WHY px_ant_daily: Anthropic, PBC (ANT, Nasdaq, USD), първи бар 19.11.2026. Не е Antofagasta (px_anto_l_daily).
+  px_ant_daily: {symbol: "ANT", name: "Anthropic", category: "Information Technology", currency: "USD", quote_basis: "USD", family: "stock", origin: "curated-offindex"}
   # WHY px_era_pa_daily: the M-FUND motivating case (Eramet cut 20.08.2026; манган/никел/
   # литий, INIT-27 lessons) -- the missing price input for the bottom-up drill.
   px_era_pa_daily: {symbol: "ERA.PA", name: "ERAMET SA", category: "Basic Materials", currency: "EUR", quote_basis: "EUR", family: "stock", origin: "curated-offindex"}
@@ -1720,6 +1724,9 @@ price:
   # (SEC submissions: Lyft, Inc., FYE 31.12), Nasdaq, USD. category = GICS секторът на Uber в universe.csv
   # (Industrials), същият, който дава екранът на Koyfin за LYFT.
   px_lyft_daily: {symbol: "LYFT", name: "Lyft", category: "Industrials", currency: "USD", quote_basis: "USD", family: "stock", origin: "curated-offindex"}
+  # WHY px_spcx_daily: ПРОЛЕТР12 (01.12.2026), по думите на Ц.: Space Exploration Technologies Corp. (SpaceX,
+  # SPCX, Nasdaq, USD), първи бар 12.06.2026.
+  px_spcx_daily: {symbol: "SPCX", name: "SpaceX", category: "Industrials", currency: "USD", quote_basis: "USD", family: "stock", origin: "curated-offindex"}
 
   # ---- ISHARES BASKET CITIZENS, Asia + Brazil (ЦАБ1, 16.09.2026; price-archive/MANDATE-asia-brazil-prices.md) ----
   # Членовете на кошниците *_us от М-КОНЦ (data-core/migrations/m_conc/holdings, fund_as_of 2026-09-10),
