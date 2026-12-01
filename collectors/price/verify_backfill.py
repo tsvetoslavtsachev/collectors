@@ -157,6 +157,14 @@ _QUARANTINE_DEAD_OK = {
 # `retired: true` (CTRA template), NOT here.
 _FRESHNESS_EXEMPT: dict[str, tuple[str, str]] = {
     # e.g. "px_xyz_daily": ("venue-wide outage, vendor confirmed", "2026-09-01"),
+    # SNDK (01.12.2026): случай 3 от P8b, доставчикът, не тикер и не делистване. SEC по CIK
+    # 2023554: същото име, тикер SNDK на Nasdaq, без Form 25; 8-K от 19.11.2026 (т. 5.03)
+    # за сплит 8:1, търговия по новата скала от 20.11. Локално yfinance (и 1.3.0, и 1.8.0 с
+    # pandas 3.1.2 като в CI) връща барове до 30.11, а от облачния ход пълното теглене дава
+    # 445 бара до 19.11 всеки ден от 23.11 (heal px_sndk_daily: appended=0 skipped=445).
+    # Изход: Yahoo тръгне към облака (серията се дописва сама) или ръчно локално дописване.
+    "px_sndk_daily": ("Yahoo не дава SNDK след сплита 8:1 от 20.11.2026 към облачния ход; "
+                      "локално дава; SEC CIK 2023554 без смяна и без делистване", "2026-12-15"),
 }
 
 HERE = Path(__file__).resolve().parent
