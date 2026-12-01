@@ -1502,7 +1502,17 @@ price:
   px_rand_as_daily: {symbol: "RAND.AS", name: "RANDSTAD HOLDING", category: "Industrials", currency: "EUR", quote_basis: "EUR", family: "stock"}
   px_rbi_vi_daily: {symbol: "RBI.VI", name: "RAIFFEISEN BANK INTERNATIONAL AG", category: "Financial Services", currency: "EUR", quote_basis: "EUR", family: "stock"}
   px_rbrew_co_daily: {symbol: "RBREW.CO", name: "ROYAL UNIBREW", category: "Consumer Defensive", currency: "DKK", quote_basis: "DKK", family: "stock"}
-  px_rec_mi_daily: {symbol: "REC.MI", name: "RECORDATI INDUSTRIA CHIMICA E FARM", category: "Healthcare", currency: "EUR", quote_basis: "EUR", family: "stock"}
+  # RETIRED 2026-12-01 (freshness: последен бар 24.11, 7 д. изоставане, WARN преди твърдата граница):
+  # консорциумът Respighi BidCo (CVC Capital Partners, GBL) изкупи Recordati с OPA; миноритарите
+  # са изкупени по съвместната процедура на 53 EUR на акция. Borsa Italiana спря търговията на
+  # 20 и 23.11 и отписа акцията от Euronext Milan, в сила от 2026-11-24. [T2: soldionline.it,
+  # „OPA Recordati, i risultati definitivi. Delisting il 24 novembre 2026“; tipranks.com,
+  # „Respighi BidCo Completes Joint Procedure; Recordati Shares Delisted“]
+  # retired_on = 2026-11-24 (отписването, по шаблона INPST.AS). Кеш сделка, изкупувачът не е
+  # листнат, затова без merged_into.
+  # Историята се замразява КАКТО Е: последният реален бар е 2026-11-19 (52.75, обем 594168);
+  # 20.11, 23.11 и 24.11 са на 52.75 с обем 0 (дни на спиране, попълнени от доставчика).
+  px_rec_mi_daily: {symbol: "REC.MI", name: "RECORDATI INDUSTRIA CHIMICA E FARM", category: "Healthcare", currency: "EUR", quote_basis: "EUR", family: "stock", retired: true, retired_on: "2026-11-24"}
   px_red_mc_daily: {symbol: "RED.MC", name: "REDEIA CORPORACION SA", category: "Utilities", currency: "EUR", quote_basis: "EUR", family: "stock"}
   px_rel_l_daily: {symbol: "REL.L", name: "RELX PLC", category: "Industrials", currency: "GBP", quote_basis: "GBX", family: "stock"}
   px_rep_mc_daily: {symbol: "REP.MC", name: "REPSOL SA", category: "Energy", currency: "EUR", quote_basis: "EUR", family: "stock"}
