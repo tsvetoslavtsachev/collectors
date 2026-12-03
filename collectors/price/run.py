@@ -6,17 +6,26 @@ Run:
     python -m collectors.price.run --daily             # live, full universe, SHORT window (P5 daily CI)
     python -m collectors.price.run                     # live, full universe, "max" window (manual full pull)
     python -m collectors.price.run --period 10d        # live, full universe, explicit window override
+    ... --confirm-round / --no-confirm-round           # force / skip the weekend second round (ПОТВ)
 
 Flow: fetch per symbol (each isolated) -> push every bar through the P1 archive
 primitive into the SEPARATE price-archive store (append-only, year-partitioned,
 bitemporal) -> report. The numbers live in the archive; this repo holds only the
 fetch logic. ZERO prices touch the main data-core.
 
+CONFIRMED CLOSE (ПОТВ, 03.12.2026). The archive confirms a provisional tip when a download
+from a day AFTER its as_of brings it back unchanged (datacore.archive.append, CONFIRM_*). On
+Saturday and Sunday (UTC) no newer bar can come before Monday, so a live run makes a SECOND
+round: it re-downloads (short window) only the series whose tip is still provisional after the
+first write, writes again, and the agreement of the two downloads closes the Friday bar the same
+day instead of on Tuesday. Every tip still provisional after the day is then named, loud.
+
 DATACORE_ROOT must point at the price-archive checkout (push() reads it and passes
 it EXPLICITLY to every append -- the load-bearing convention). With it unset, the
 P1 cardinal guard refuses the write (SystemExit) before any bar is written.
 """
 from __future__ import annotations
+import datetime as dt
 import sys
 from pathlib import Path
 
@@ -28,6 +37,16 @@ from . import reconcile
 from .fetch_prices import fetch_prices
 
 HERE = Path(__file__).resolve().parent
+
+# ПОТВ second round: a short window is enough to re-deliver the tip and keeps the restatement
+# surface (a pre-tip bar that moved between the two rounds, same recorded_on) minimal.
+CONFIRM_ROUND_PERIOD = "5d"
+# A re-download can settle these holds; "same_day" (session may still run) cannot.
+_RETRY_HOLDS = ("first_sight", "revised", "low_volume", "not_served")
+
+
+def _utc_today() -> dt.date:
+    return dt.datetime.now(dt.timezone.utc).date()
 
 
 def _arg(args: list[str], flag: str) -> str | None:
@@ -117,6 +136,67 @@ def _heal_families(cfg: dict, period) -> tuple:
                  if not (f == "etf" and etf_period == "max"))
 
 
+def _reconcile_currency(cfg: dict, raw) -> None:
+    """P8c CURRENCY RECONCILE (F3) on a live pull, in place (see main)."""
+    if not isinstance(raw, dict):
+        return
+    # Only reconcile series that actually FETCHED ok: skip an already-dead fetch (no wasted
+    # fast_info call, and no currency reason overwriting the original fetch-error reason -- the
+    # series is dropped either way). Ungated, an ok=False STOXX would still hit the network.
+    ccy_sids = [s for s in raw
+                if isinstance(raw.get(s), dict) and raw[s].get("ok")
+                and cfg["price"].get(s, {}).get("quote_basis")]
+    if ccy_sids:
+        mism, _unverified = reconcile.reconcile(cfg, ccy_sids)
+        if mism:
+            reconcile.neutralize(raw, mism)
+
+
+def _unconfirmed(pushed: list) -> list:
+    """(series_id, tip) for every written series whose tip is still provisional and could be
+    settled by another download."""
+    out = []
+    for r in pushed:
+        tip = r.get("tip") if r.get("ok") else None
+        if tip and tip.get("provisional") and tip.get("hold") in _RETRY_HOLDS:
+            out.append((r["series_id"], tip))
+    return out
+
+
+def _confirm_round(cfg: dict, pushed: list, *, value_tol, require_stamp, log=print) -> list:
+    """ПОТВ: re-download the still-provisional tips once and write again; the archive confirms
+    each tip that comes back unchanged. Returns the second round's push results."""
+    sids = [sid for sid, _tip in _unconfirmed(pushed)]
+    if not sids:
+        log("  second round: every tip is already final")
+        return []
+    log(f"  second round: re-downloading {len(sids)} still-provisional tip(s) "
+        f"(period={CONFIRM_ROUND_PERIOD})")
+    raw2 = fetch_prices(cfg, period=CONFIRM_ROUND_PERIOD, only=sids)
+    _reconcile_currency(cfg, raw2)
+    res2 = to_datacore.push(raw2, value_tol=value_tol, require_stamp=require_stamp)
+    conf = sum(1 for r in res2 if r.get("ok") and r.get("confirmed"))
+    bad = [r for r in res2 if not r.get("ok")]
+    log(f"  second round: {conf} confirmed, {len(bad)} not written"
+        + (f" (e.g. {[(r['series_id'], r.get('skip_reason')) for r in bad[:3]]})" if bad else ""))
+    return res2
+
+
+def _report_unconfirmed(pushed: list, log=print) -> None:
+    """Name, loud, every tip still provisional after its day (weekend runs)."""
+    left = _unconfirmed(pushed)
+    if not left:
+        log("  confirmed close: every written tip is final")
+        return
+    by_hold: dict = {}
+    for sid, tip in left:
+        by_hold.setdefault(tip["hold"], []).append(f"{sid}@{tip['as_of']}")
+    log(f"  !! NOT CONFIRMED: {len(left)} series keep a provisional tip "
+        + ", ".join(f"{h}={len(v)}" for h, v in sorted(by_hold.items())))
+    for h, v in sorted(by_hold.items()):
+        log(f"     {h}: {v[:12]}" + (f" ... (+{len(v) - 12})" if len(v) > 12 else ""))
+
+
 def main() -> int:
     cfg = yaml.safe_load((HERE / "config.yaml").read_text(encoding="utf-8"))
     args = sys.argv[1:]
@@ -172,17 +252,8 @@ def main() -> int:
     # bar is still split-adjusted-correct, self-heals next run). Gated on a LIVE run with a
     # currency-bearing series actually in scope, so an ETF/SP500-only daily makes ZERO fast_info
     # calls and the live ETF path is byte-identical.
-    if mode != "mock" and isinstance(raw, dict):
-        # Only reconcile series that actually FETCHED ok: skip an already-dead fetch (no wasted
-        # fast_info call, and no currency reason overwriting the original fetch-error reason -- the
-        # series is dropped either way). Ungated, an ok=False STOXX would still hit the network.
-        ccy_sids = [s for s in raw
-                    if isinstance(raw.get(s), dict) and raw[s].get("ok")
-                    and cfg["price"].get(s, {}).get("quote_basis")]
-        if ccy_sids:
-            mism, _unverified = reconcile.reconcile(cfg, ccy_sids)
-            if mism:
-                reconcile.neutralize(raw, mism)
+    if mode != "mock":
+        _reconcile_currency(cfg, raw)
 
     value_tol = float(cfg["settings"].get("value_tol", to_datacore.DEFAULT_VALUE_TOL))
     # F5 (P8b): a run that includes the STOCK family enforces the stamp at write time -- a
@@ -208,6 +279,25 @@ def main() -> int:
                   f"-> coverage-complete full-depth re-pull: {split_sids}")
             split_heal.heal(cfg, split_sids, value_tol=value_tol, require_stamp=require_stamp)
 
+    # ПОТВ: the weekend second round (no newer bar can arrive before Monday) -- see header.
+    weekend = _utc_today().weekday() >= 5
+    confirm_round = mode != "mock" and "--no-confirm-round" not in args and (
+        weekend or "--confirm-round" in args)
+    if confirm_round:
+        res2 = {r["series_id"]: r for r in _confirm_round(
+            cfg, pushed, value_tol=value_tol, require_stamp=require_stamp)}
+        # the per-series view after both rounds: a round-2 result replaces its round-1 one
+        # only when it was written; counts from round 1 are kept for the provenance line.
+        for r in pushed:
+            r2 = res2.get(r.get("series_id"))
+            if r.get("ok") and r2 and r2.get("ok"):
+                r["confirmed"] = r.get("confirmed", 0) + r2.get("confirmed", 0)
+                r["tip"] = r2.get("tip")
+                r["files_touched"] = sorted(set(r.get("files_touched") or [])
+                                            | set(r2.get("files_touched") or []))
+    if confirm_round or weekend:
+        _report_unconfirmed(pushed)
+
     wrote = [r for r in pushed if r.get("ok")]
     skipped = [r for r in pushed if not r.get("ok")]
     # "accepted" = append did not error; "changed" = bytes actually moved (files_touched).
@@ -221,7 +311,8 @@ def main() -> int:
         ft = r.get("files_touched") or []
         print(f"  + {r['series_id']}: appended={r.get('appended', 0)} "
               f"restated={r.get('restated', 0)} revised={r.get('revised', 0)} "
-              f"frozen={r.get('frozen', 0)} skipped={r.get('skipped', 0)} "
+              f"frozen={r.get('frozen', 0)} confirmed={r.get('confirmed', 0)} "
+              f"skipped={r.get('skipped', 0)} "
               f"files={ft}")
     if len(wrote) > 12:
         print(f"  ... (+{len(wrote) - 12} more written)")
