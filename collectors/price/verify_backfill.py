@@ -512,9 +512,15 @@ def verify(root: Path, cfg: dict, g: Gate, *, daily: bool = False) -> dict:
                 break
 
         if daily:
-            # v4c' provisional-tip finalization invariant (per-series)
+            # v4c' provisional finalization invariant (per-series). ЗАМР (04.12.2026): a bar
+            # behind the tip may stay provisional while its freeze evidence is missing, but
+            # never past archive.FREEZE_MAX_HOLD_DAYS before the series' newest write.
             provs = [b["as_of"] for b in view if b.get("provisional")]
-            if len(provs) > 1 or (provs and provs[-1] != latest_ao):
+            newest_rec = max((b.get("recorded_on", "") for b in view), default="")
+            stale = [p for p in provs if p != latest_ao and newest_rec and (
+                date.fromisoformat(newest_rec[:10]) - date.fromisoformat(p[:10])).days
+                >= archive.FREEZE_MAX_HOLD_DAYS]
+            if stale:
                 prov_bad.append((sid, provs, latest_ao))
             # only the as_of DATES survive past this series, for the freshness calendar
             as_of_lists[sid] = [b["as_of"] for b in view]
@@ -670,10 +676,12 @@ def verify(root: Path, cfg: dict, g: Gate, *, daily: bool = False) -> dict:
         # a mismatch = a bar lost or a stale vintage leaking into the view.
         g.check("v4b' current view == one bar per distinct as_of (read dedup is vintage-correct)",
                 not view_mismatch, f"mismatched={view_mismatch[:5]}")
-        # Provisional-tip finalization invariant: at most ONE provisional bar per series, and it
-        # is the TIP (latest as_of). A finalized bar left provisional, or a stale mid-history
-        # provisional bar, is look-ahead corruption (the prior tip did not freeze).
-        g.check("v4c' at most one provisional bar per series and it is the tip (finalization OK)",
+        # Provisional finalization invariant: besides the TIP (latest as_of), a provisional bar
+        # may only be a held bar of the last archive.FREEZE_MAX_HOLD_DAYS (ЗАМР: frozen on
+        # evidence). An older mid-history provisional bar is look-ahead corruption (it never
+        # froze although the hold ceiling passed).
+        g.check("v4c' provisional bars only at the tip or held within "
+                f"{archive.FREEZE_MAX_HOLD_DAYS} days (finalization OK)",
                 not prov_bad, f"violations={prov_bad[:5]}")
 
     # ---- v5 isolation: dead-series LISTING (informational; the HARD coverage gate is v2a).

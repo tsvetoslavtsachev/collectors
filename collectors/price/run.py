@@ -20,6 +20,12 @@ round: it re-downloads (short window) only the series whose tip is still provisi
 first write, writes again, and the agreement of the two downloads closes the Friday bar the same
 day instead of on Tuesday. Every tip still provisional after the day is then named, loud.
 
+FREEZE WITH EVIDENCE (ЗАМР, 04.12.2026). The archive no longer freezes a provisional bar just
+because a newer one arrived: a bar behind the tip without evidence (Yahoo's stale Xetra morning
+snapshot, a volume under the floor) stays provisional ("held") until a delivery proves it, at
+most archive.FREEZE_MAX_HOLD_DAYS. The second round re-downloads those series too, and every
+bar still held is named, loud, next to the unconfirmed tips.
+
 DATACORE_ROOT must point at the price-archive checkout (push() reads it and passes
 it EXPLICITLY to every append -- the load-bearing convention). With it unset, the
 P1 cardinal guard refuses the write (SystemExit) before any bar is written.
@@ -43,6 +49,8 @@ HERE = Path(__file__).resolve().parent
 CONFIRM_ROUND_PERIOD = "5d"
 # A re-download can settle these holds; "same_day" (session may still run) cannot.
 _RETRY_HOLDS = ("first_sight", "revised", "low_volume", "not_served")
+# ЗАМР: holds of a bar BEHIND the tip that a re-download can settle (the real bar arriving).
+_RETRY_HELD = ("stale_snapshot", "low_volume")
 
 
 def _utc_today() -> dt.date:
@@ -163,10 +171,19 @@ def _unconfirmed(pushed: list) -> list:
     return out
 
 
+def _held_behind(pushed: list) -> list:
+    """ЗАМР: (series_id, as_of, hold) for every provisional bar kept behind a written tip."""
+    return [(r["series_id"], h["as_of"], h["hold"])
+            for r in pushed if r.get("ok") for h in (r.get("held") or [])]
+
+
 def _confirm_round(cfg: dict, pushed: list, *, value_tol, require_stamp, log=print) -> list:
     """ПОТВ: re-download the still-provisional tips once and write again; the archive confirms
-    each tip that comes back unchanged. Returns the second round's push results."""
+    each tip that comes back unchanged. ЗАМР: series with a held bar behind the tip that a
+    re-download can settle are included. Returns the second round's push results."""
     sids = [sid for sid, _tip in _unconfirmed(pushed)]
+    sids += sorted({sid for sid, _ao, h in _held_behind(pushed)
+                    if h in _RETRY_HELD and sid not in sids})
     if not sids:
         log("  second round: every tip is already final")
         return []
@@ -183,7 +200,17 @@ def _confirm_round(cfg: dict, pushed: list, *, value_tol, require_stamp, log=pri
 
 
 def _report_unconfirmed(pushed: list, log=print) -> None:
-    """Name, loud, every tip still provisional after its day (weekend runs)."""
+    """Name, loud, every tip still provisional after its day (weekend runs), and every bar
+    held provisional behind its tip (ЗАМР)."""
+    held = _held_behind(pushed)
+    if held:
+        by: dict = {}
+        for sid, ao, h in held:
+            by.setdefault(h, []).append(f"{sid}@{ao}")
+        log(f"  !! HELD behind the tip: {len(held)} bar(s) stay provisional (no freeze evidence) "
+            + ", ".join(f"{h}={len(v)}" for h, v in sorted(by.items())))
+        for h, v in sorted(by.items()):
+            log(f"     {h}: {v[:12]}" + (f" ... (+{len(v) - 12})" if len(v) > 12 else ""))
     left = _unconfirmed(pushed)
     if not left:
         log("  confirmed close: every written tip is final")
@@ -293,6 +320,7 @@ def main() -> int:
             if r.get("ok") and r2 and r2.get("ok"):
                 r["confirmed"] = r.get("confirmed", 0) + r2.get("confirmed", 0)
                 r["tip"] = r2.get("tip")
+                r["held"] = r2.get("held") or []
                 r["files_touched"] = sorted(set(r.get("files_touched") or [])
                                             | set(r2.get("files_touched") or []))
     if confirm_round or weekend:
