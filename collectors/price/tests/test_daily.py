@@ -151,17 +151,25 @@ def offline(g: Gate) -> None:
             f"appended={a.get('appended')} revised={a.get('revised')} skipped={a.get('skipped')}")
     g.check("d1b Run B appends EXACTLY one new bar", b.get("appended") == 1,
             f"appended={b.get('appended')}")
-    # idempotent re-run of Run B's window -> appends nothing, all skipped
-    b2 = _run(tmp, cat, {SID: [_bar("2026-06-23", 102), _bar("2026-06-24", 103),
-                               _bar("2026-06-25", 104, provisional=True)]}, R2)[SID]
-    g.check("d1c re-running the same window is idempotent (appended=0, all skipped)",
-            b2.get("appended") == 0 and b2.get("skipped") == 3,
-            f"appended={b2.get('appended')} skipped={b2.get('skipped')}")
+    # re-run of Run B's window. ПОТВ (03.12.2026): recorded on R2, a day AFTER the tip's as_of,
+    # the unchanged re-download CONFIRMS the tip (flag flip, no new line); nothing appends.
+    # A third identical run is then a pure idempotent no-op (all skipped, no file touched).
+    win = [_bar("2026-06-23", 102), _bar("2026-06-24", 103), _bar("2026-06-25", 104, provisional=True)]
+    b2 = _run(tmp, cat, {SID: list(win)}, R2)[SID]
+    b3 = _run(tmp, cat, {SID: list(win)}, R2)[SID]
+    g.check("d1c re-running the same window appends nothing: the agreeing re-download confirms "
+            "the tip (POTV), the next re-run is idempotent (all skipped, no file touched)",
+            b2.get("appended") == 0 and b2.get("confirmed") == 1 and b2.get("skipped") == 2
+            and b3.get("appended") == 0 and b3.get("skipped") == 3 and b3.get("files_touched") == [],
+            f"b2 appended={b2.get('appended')} confirmed={b2.get('confirmed')} "
+            f"skipped={b2.get('skipped')}; b3 skipped={b3.get('skipped')} "
+            f"files={b3.get('files_touched')}")
 
     view = archive.read(SID, root=str(tmp))
     provs = [r["as_of"] for r in view if r.get("provisional")]
-    g.check("d2a exactly one provisional bar, and it is the tip",
-            provs == ["2026-06-25"], f"provs={provs} tip={view[-1]['as_of']}")
+    g.check("d2a no provisional bar left: prior tips finalized, the tip confirmed (POTV)",
+            provs == [] and view[-1]["as_of"] == "2026-06-25",
+            f"provs={provs} tip={view[-1]['as_of']}")
     d24 = next(r for r in view if r["as_of"] == "2026-06-24")
     g.check("d2b the prior provisional tip finalized (revise path, window re-included it)",
             d24.get("provisional") is False, f"D24.provisional={d24.get('provisional')}")
