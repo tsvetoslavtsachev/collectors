@@ -266,6 +266,13 @@ price:
   px_vwce_de_daily: {symbol: "VWCE.DE", name: "Vanguard FTSE All-World UCITS Acc (EUR, Xetra)", category: "Client Portfolio"}
   px_rsp_daily:    {symbol: "RSP", name: "Invesco S&P 500 Equal Weight", category: "US Equity"}
   px_eurusd_daily: {symbol: "EURUSD=X", name: "EUR/USD Spot (Yahoo FX)", category: "Currency"}
+  # The reserve of the three model portfolios (05.12.2026, Ц.: „Смесеният“ / „Да“): DBXP (eurozone govt 1-3y),
+  # DBXQ (3-5y) and XEON (overnight, the money-market part of the conservative one); accumulating, EUR,
+  # seeded 2008-01-02 in price-archive (branch rezerv-fondove-dbxp-dbxq). The weekly one-year number prices
+  # the CURRENT month of the reserve from them (the ECB curve keeps the completed months).
+  px_dbxp_de_daily: {symbol: "DBXP.DE", name: "Xtrackers II Eurozone Government Bond 1-3 UCITS ETF 1C (EUR, Xetra)", category: "Client Portfolio"}
+  px_dbxq_de_daily: {symbol: "DBXQ.DE", name: "Xtrackers II Eurozone Government Bond 3-5 UCITS ETF 1C (EUR, Xetra)", category: "Client Portfolio"}
+  px_xeon_de_daily: {symbol: "XEON.DE", name: "Xtrackers II EUR Overnight Rate Swap UCITS ETF 1C (EUR, Xetra)", category: "Client Portfolio"}
 
   # JPM equity-premium-income (covered-call) block (2026-10-20): the observatory tracked
   # QQQ/XLK/VIX but NOT the large client's main holding (JEPQ, ~67% of the portfolio), so
