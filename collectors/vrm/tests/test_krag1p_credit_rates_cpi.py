@@ -38,7 +38,7 @@ def test_series_are_wired():
         assert m["ticker"] == tkr and m["transform"] == "level" and not m.get("computed")
         assert m["model_freq"] == freq
         assert sid in exp
-    assert len(exp) == 72
+    assert len(exp) == 75   # +3 КРЪГW50П
 
 
 def test_only_ig_is_a_rolling_window():
