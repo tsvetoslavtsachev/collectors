@@ -105,6 +105,10 @@ fred:
   # половина от критерия на Ц. за разрастване. Също ICE във FRED: само 3 години назад, затова
   # rolling_window: true и главата се пренася като при HY. Не е вход на режима.
   mkt_ig_oas:              {ticker: "BAMLC0A0CM",   transform: level, model_freq: daily,   source_freq: daily, rolling_window: true}
+  # КРЪГW50П (12.12.2026): стълбата на спредовете по рейтинг, ICE във FRED (подвижен прозорец като HY и IG)
+  mkt_hy_bb_oas:           {ticker: "BAMLH0A1HYBB", transform: level, model_freq: daily,   source_freq: daily, rolling_window: true}
+  mkt_hy_b_oas:            {ticker: "BAMLH0A2HYB",  transform: level, model_freq: daily,   source_freq: daily, rolling_window: true}
+  mkt_hy_ccc_oas:          {ticker: "BAMLH0A3HYC",  transform: level, model_freq: daily,   source_freq: daily, rolling_window: true}
   # ИЛЮ3 (22.11.2026): главата от Treasury и за двете разлики (T10YIE = DGS10 - DFII10,
   # T10Y2Y = DGS10 - DGS2), за 2г, 30г и новите 3м, 5г, реална 5г: петъкът влиза в събота.
   mkt_breakeven_10y:       {ticker: "T10YIE",       transform: level, model_freq: daily,   source_freq: daily, treasury_head: {curve: par, column: "10 Yr", minus: {curve: real, column: "10 YR"}}}

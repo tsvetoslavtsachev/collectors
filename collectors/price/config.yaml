@@ -428,6 +428,10 @@ price:
   px_000001_ss_daily: {symbol: "000001.SS", name: "SSE Composite Index (CNY)", category: "Local Index"}
   px_nsei_daily:      {symbol: "^NSEI",     name: "NIFTY 50 (INR)", category: "Local Index"}
   px_usdjpy_daily:    {symbol: "USDJPY=X",  name: "USD/JPY Spot (Yahoo FX)", category: "Currency"}
+  # КРЪГW50П (12.12.2026, ред 54 на Кръга): дневният юан до йената (каналът Китай към САЩ за
+  # Икономиките) и самият индекс S&P 500 за Летописеца (досега само SPY и RSP). ^GSPC е US.
+  px_usdcny_daily:    {symbol: "USDCNY=X",  name: "USD/CNY Spot (Yahoo FX)", category: "Currency"}
+  px_gspc_daily:      {symbol: "^GSPC",     name: "S&P 500 Index (USD)", category: "US Index"}
 
   # ---- SP500 stock family (current members; snapshot from
   # SP500-rotationradar/data/sector_map.json, updated 2026-04-25T23:33:28; generated 2026-06-27 P7a) ----
