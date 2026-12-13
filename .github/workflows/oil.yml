@@ -56,7 +56,8 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add data health
           git diff --cached --quiet || git commit -m "oil: $(date -u +%Y-%m-%d) canonical write"
-          git push
+          # another collector may push to the same repo between our checkout and push: rebase and retry
+          for i in 1 2 3 4; do git pull --rebase --quiet && git push && break; [ "$i" = 4 ] && exit 1; sleep $((i*7)); done
 
       - name: Commit светофар -> collectors
         run: |
@@ -64,7 +65,8 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add docs
           git diff --cached --quiet || git commit -m "oil: $(date -u +%Y-%m-%d) светофар"
-          git push
+          # another collector may push to the same repo between our checkout and push: rebase and retry
+          for i in 1 2 3 4; do git pull --rebase --quiet && git push && break; [ "$i" = 4 ] && exit 1; sleep $((i*7)); done
 
       - name: Checkout tsachev-ops (private)
         if: ${{ env.OPS_PAT != '' }}
@@ -85,7 +87,8 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add Dashboard/Health.md
           git diff --cached --quiet || git commit -m "health: $(date -u +%Y-%m-%d) digest"
-          git push
+          # another collector may push to the same repo between our checkout and push: rebase and retry
+          for i in 1 2 3 4; do git pull --rebase --quiet && git push && break; [ "$i" = 4 ] && exit 1; sleep $((i*7)); done
 
       # Watch (INIT-22 S9): check the trigger conditions against the current
       # canonical/state series, write the derived fired-state into data-core, and
@@ -104,10 +107,12 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add data/state
           git diff --cached --quiet || git commit -m "watch: $(date -u +%Y-%m-%d) fired-state"
-          git push
+          # another collector may push to the same repo between our checkout and push: rebase and retry
+          for i in 1 2 3 4; do git pull --rebase --quiet && git push && break; [ "$i" = 4 ] && exit 1; sleep $((i*7)); done
           cd ../_ops
           git config user.name "collectors-bot"
           git config user.email "actions@users.noreply.github.com"
           git add Dashboard/Watch.md
           git diff --cached --quiet || git commit -m "watch: $(date -u +%Y-%m-%d) surface"
-          git push
+          # another collector may push to the same repo between our checkout and push: rebase and retry
+          for i in 1 2 3 4; do git pull --rebase --quiet && git push && break; [ "$i" = 4 ] && exit 1; sleep $((i*7)); done

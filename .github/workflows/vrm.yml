@@ -196,8 +196,8 @@ jobs:
           if [ -d signals ]; then git add signals; fi
           git diff --cached --quiet || git commit -m "vrm: $(date -u +%Y-%m-%d) canonical + state + registries write"
           # ИЛЮ3 В1: cot, gold и oil пишат в същия data-core; без rebase вторият push пада.
-          git pull --rebase --quiet
-          git push
+          # another collector may push to the same repo between our checkout and push: rebase and retry
+          for i in 1 2 3 4; do git pull --rebase --quiet && git push && break; [ "$i" = 4 ] && exit 1; sleep $((i*7)); done
 
       - name: Alarm (ИЛЮ3 В5/В6 -- red at the end, after the commit)
         if: always() && (steps.collector.outputs.loud == '1' || steps.breadth.outcome == 'failure' || steps.fedpath.outcome == 'failure')

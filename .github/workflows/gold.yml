@@ -74,7 +74,8 @@ jobs:
           git add data health
           git diff --cached --quiet || git commit -m "gold: $(date -u +%Y-%m-%d) canonical write"
           git pull --rebase --quiet   # ЗЛТ8: с дневния пуск се разминаваме по-често с oil/vrm
-          git push
+          # another collector may push to the same repo between our checkout and push: rebase and retry
+          for i in 1 2 3 4; do git pull --rebase --quiet && git push && break; [ "$i" = 4 ] && exit 1; sleep $((i*7)); done
 
       # ЗЛТ8 червената лампа: след комита, за да не спира здравите серии. Червено, ако
       # някоя серия е по-стара от своя праг (LAMP_DAYS в run.py), а не при една тиха нощ.
