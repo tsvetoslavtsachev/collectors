@@ -77,6 +77,11 @@ mkt_* dailies). (34)
   nominal PCE on transportation services, the fifth link of the Uber macro bridge; not a VRM input.
   FRED has no monthly variant. `quarterly` is not `monthly`, so it stays out of cohort, anchors and
   fill, with FRED-native dates (first day of the quarter). Gate: `tests/test_ubr5b_transport_services.py`.
+- `macro_delinq_all_loans` DRALACBS, `macro_delinq_business_loans` DRBLACBS, `macro_delinq_cre_loans`
+  DRCRELEXFACBS (level / **model_freq quarterly**); ПРОЦЕСМ7П8 08.12.2026, Fed delinquency rates on bank loans
+  (all, business, commercial real estate), the "Качеството" section of m_kredit in data-core; not VRM inputs.
+- `macro_chargeoff_business_loans` CORBLACBS, `macro_chargeoff_credit_cards` CORCCACBS (level / **model_freq quarterly**);
+  same block, charge-off rates. Same protection as УБР5б (out of cohort, anchors and fill). Gate: `tests/test_procesm7p8_prosrochia.py`.
 - `mkt_consumer_sentiment` UMCSENT (level / **model_freq monthly_native**); УЛМ1 30.09.2026,
   University of Michigan consumer sentiment for the Walmart analysis; not a VRM input. FRED publishes it
   with a 1-month delay at the source's request; quarterly before 1978 (missing values skipped). Same

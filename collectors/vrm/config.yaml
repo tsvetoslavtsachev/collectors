@@ -150,6 +150,14 @@ fred:
   # няма); model_freq: quarterly минава без нов код като weekly: не е "monthly", значи
   # извън кохортата и котвите, без запълване, с родните дати (първо число на тримесечието).
   mkt_pce_transport_services: {ticker: "DTRSRC1Q027SBEA", transform: level, model_freq: quarterly, source_freq: quarterly}
+  # Просрочията и отписванията по банковите кредити (ПРОЦЕСМ7П8, 08.12.2026: „Просрочията“ е
+  # спусъкът под кредитния спред, по Ц.). НЕ са вход на режима. Тримесечни като
+  # mkt_pce_transport_services: извън кохортата и котвите, без запълване, родните дати.
+  macro_delinq_all_loans:         {ticker: "DRALACBS",      transform: level, model_freq: quarterly, source_freq: quarterly}
+  macro_delinq_business_loans:    {ticker: "DRBLACBS",      transform: level, model_freq: quarterly, source_freq: quarterly}
+  macro_delinq_cre_loans:         {ticker: "DRCRELEXFACBS", transform: level, model_freq: quarterly, source_freq: quarterly}
+  macro_chargeoff_business_loans: {ticker: "CORBLACBS",     transform: level, model_freq: quarterly, source_freq: quarterly}
+  macro_chargeoff_credit_cards:   {ticker: "CORCCACBS",     transform: level, model_freq: quarterly, source_freq: quarterly}
   # Потребителското доверие, Мичиган (УЛМ1, 30.09.2026, анализът на Walmart): индекс 1966:Q1=100.
   # НЕ е вход на режима. FRED я дава с 1 месец забавяне по искане на източника; до 1977 е
   # през тримесечие (празните "." се прескачат). model_freq: monthly_native като УБР2:

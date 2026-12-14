@@ -200,7 +200,7 @@ def test_lihvenite_serii_are_wired_in_config():
         assert m["transform"] == "level" and m["model_freq"] == "daily"
         assert not m.get("computed")
         assert sid in vrm_run.expected_series(cfg)
-    assert len(vrm_run.expected_series(cfg)) == 75   # +4 УБР2, +1 УБР5б, +1 УЛМ1, +1 BAA10Y, +4 КРЪГ1п; +3 КРЪГW50П
+    assert len(vrm_run.expected_series(cfg)) == 80   # +4 УБР2, +1 УБР5б, +1 УЛМ1, +1 BAA10Y, +4 КРЪГ1п; +3 КРЪГW50П; +5 ПРОЦЕСМ7П8
 
 
 # ── ЗЛТ2 Фаза 0б: пренасянето на главата е само за обявените подвижни прозорци ──────

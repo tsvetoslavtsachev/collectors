@@ -35,7 +35,7 @@ def test_series_are_wired():
         assert m["ticker"] == tkr and m["transform"] == "level" and not m.get("computed")
         assert m["model_freq"] == "daily"
         assert sid in exp
-    assert len(exp) == 75
+    assert len(exp) == 80   # +5 ПРОЦЕСМ7П8
 
 
 def test_all_three_are_rolling_windows():
