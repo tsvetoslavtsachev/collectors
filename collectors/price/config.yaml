@@ -451,7 +451,15 @@ price:
   px_adsk_daily: {symbol: "ADSK", name: "Autodesk", category: "Information Technology", family: "stock"}
   px_aee_daily: {symbol: "AEE", name: "Ameren", category: "Utilities", family: "stock"}
   px_aep_daily: {symbol: "AEP", name: "American Electric Power", category: "Utilities", family: "stock"}
-  px_aes_daily: {symbol: "AES", name: "AES Corporation", category: "Utilities", family: "stock"}
+  # RETIRED 2026-12-15 (freshness гейтът падна на 15.12), по „Да, оттегли ги“ на Ц.:
+  # AES е изкупена в кеш на 15.00 USD на акция от инвеститори около Global Infrastructure
+  # Management и EQT Infrastructure VI; сделката затвори на 2026-12-02, търговията на NYSE е
+  # спряна преди отварянето същия ден. [T1: SEC, CIK 0000874761, 8-K 0001140361-26-046489 от
+  # 2026-12-02; Form 15-12G и 15-15D от 2026-12-14]
+  # retired_on = 2026-12-02 (затварянето). Кеш сделка, затова без merged_into.
+  # Историята се замразява КАКТО Е: последният реален бар е 2026-12-01 (15.04, обем 74504600);
+  # баровете за 03.12 и 04.12 (15.04, еднакъв обем 74496917) са след спирането: артефакт на доставчика.
+  px_aes_daily: {symbol: "AES", name: "AES Corporation", category: "Utilities", family: "stock", retired: true, retired_on: "2026-12-02"}
   px_afl_daily: {symbol: "AFL", name: "Aflac", category: "Financials", family: "stock"}
   px_aig_daily: {symbol: "AIG", name: "American International Group", category: "Financials", family: "stock"}
   px_aiz_daily: {symbol: "AIZ", name: "Assurant", category: "Financials", family: "stock"}
@@ -973,7 +981,14 @@ price:
   px_tap_daily: {symbol: "TAP", name: "Molson Coors Beverage Company", category: "Consumer Staples", family: "stock"}
   px_tdg_daily: {symbol: "TDG", name: "TransDigm Group", category: "Industrials", family: "stock"}
   px_tdy_daily: {symbol: "TDY", name: "Teledyne Technologies", category: "Information Technology", family: "stock"}
-  px_tech_daily: {symbol: "TECH", name: "Bio-Techne", category: "Health Care", family: "stock"}
+  # RETIRED 2026-12-15 (freshness гейтът падна на 15.12), по „Да, оттегли ги“ на Ц.:
+  # Merck KGaA изкупи Bio-Techne в кеш на 73.00 USD на акция; сделката затвори на 2026-12-02,
+  # търговията на Nasdaq е спряна преди отварянето същия ден. [T1: SEC, CIK 0000842023,
+  # 8-K 0001140361-26-046493 от 2026-12-02; Form 15-12G от 2026-12-14]
+  # retired_on = 2026-12-02 (затварянето). Кеш сделка, затова без merged_into.
+  # Историята се замразява КАКТО Е: последният бар е 2026-12-01 (72.99, обем 6610732), без
+  # артефакти на доставчика след него.
+  px_tech_daily: {symbol: "TECH", name: "Bio-Techne", category: "Health Care", family: "stock", retired: true, retired_on: "2026-12-02"}
   px_tel_daily: {symbol: "TEL", name: "TE Connectivity", category: "Information Technology", family: "stock"}
   px_ter_daily: {symbol: "TER", name: "Teradyne", category: "Information Technology", family: "stock"}
   px_tfc_daily: {symbol: "TFC", name: "Truist Financial", category: "Financials", family: "stock"}
