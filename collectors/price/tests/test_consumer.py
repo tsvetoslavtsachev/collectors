@@ -351,6 +351,36 @@ def main() -> int:
                 all(abs(hc[pd.Timestamp(hdates[k])] - hvtr[k]) < 1e-9 for k in range(5)),
                 str(list(hc.values)))
 
+        # cR6 LARGE DIVIDEND, RECENT BOUNDARY (2026-12-19, PDBC/EWY): an 11% distribution at idx8; the
+        # 1mo window restated idx5.. only, so idx0-4 keep the OLD scale although they were recorded
+        # just weeks earlier -> inside the 60-day fresh cohort. The old LEVEL belt saw 100 vs 89 and
+        # returned the stale value_tr; the belt must compare inside one pull and reconstruct.
+        bdates = [str(d.date()) for d in pd.bdate_range("2026-06-01", periods=12)]
+        bbars = [_bar(dt, close=100.0, value_tr=(89.0 if 5 <= k < 8 else 100.0),
+                      dividend=(11.0 if k == 8 else 0.0),
+                      recorded_on=("2026-06-09" if k < 5 else _REC))
+                 for k, dt in enumerate(bdates)]
+        _write(tmp, "px_pdbc_daily", bbars)
+        boc, _ = consumer.read_base_ohlcv(["PDBC"], root=tmp, period="max")
+        bc = boc["Close"]["PDBC"]
+        g.check("cR6 large recent dividend: stale bars behind the window are reconstructed (89, not 100)",
+                all(abs(bc[pd.Timestamp(bdates[k])] - (89.0 if k < 8 else 100.0)) < 1e-9 for k in range(12)),
+                str(list(bc.values)))
+
+        # cR7 VINTAGE BOUNDARY ON THE EX-DATE (px_zab_wa_daily): idx6 is the most recent ex-date but
+        # bar idx5 is stale (older pull), so the adjacent ratio reads 0 = "price-only". The probe must
+        # skip it and use the clean ex-date idx2 (same pull) -> dividend-adjusted -> reconstruct.
+        zv = [96.0, 96.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0]
+        zbars = [_bar(dt, close=100.0, value_tr=zv[k], dividend=(4.0 if k == 2 else 5.0 if k == 6 else 0.0),
+                      recorded_on=("2026-06-09" if k < 6 else _REC))
+                 for k, dt in enumerate(bdates[:8])]
+        _write(tmp, "px_vnqi_daily", zbars)
+        zoc, _ = consumer.read_base_ohlcv(["VNQI"], root=tmp, period="max")
+        zc = zoc["Close"]["VNQI"]
+        g.check("cR7 boundary on the ex-date is not a probe: series still reconstructed (91.2, 95, 100)",
+                abs(zc[pd.Timestamp(bdates[0])] - 91.2) < 1e-9 and abs(zc[pd.Timestamp(bdates[5])] - 95.0) < 1e-9
+                and abs(zc[pd.Timestamp(bdates[6])] - 100.0) < 1e-9, str(list(zc.values)))
+
         # cR4 UNFAITHFUL-LIST override: px_eqnr_ol_daily is pinned in _UNFAITHFUL_SERIES (Yahoo's
         # historical factor != textbook). SAME bars as cR1 (dividend-adjusted; stale old bars carry an
         # OLD recorded_on so the belt stays clean) -> were it NOT listed it would reconstruct

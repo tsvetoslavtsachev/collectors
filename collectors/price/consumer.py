@@ -217,9 +217,9 @@ def _period_start(period, end_ts):
 # reconstruction (would inject dividends Yahoo never applies); the harmless one is the reverse.
 _TR_DISCRIMINATOR_THRESHOLD = 0.7   # score >= -> Yahoo dividend-adjusts (reconstruct); < -> value_tr
 _TR_MIN_DIV_FRACTION = 0.001        # an ex-date's div/close must exceed this to be a clean probe
-_TR_BELT_FRESH_DAYS = 60            # belt: bars recorded within N days of the latest recorded_on are
-                                    # "fresh" (value_tr == live yfinance there) -> recon must match
-_TR_BELT_TOL = 0.02                 # >2% recon-vs-value_tr on the fresh cohort -> broken/unfaithful
+_TR_BELT_FRESH_DAYS = 60            # belt: pulls recorded within N days of the latest recorded_on are
+                                    # "fresh"; inside each one value_tr / recon must be flat
+_TR_BELT_TOL = 0.02                 # >2% spread of value_tr / recon inside one fresh pull -> broken/unfaithful
 
 # Series where the TEXTBOOK dividend reconstruction is NOT faithful to Yahoo's own historical
 # adjusted close, so the stored value_tr (== live yfinance auto_adjust=True) is kept instead.
@@ -242,7 +242,7 @@ _UNFAITHFUL_SERIES = frozenset({
 })
 
 
-def _is_dividend_adjusted(close, vtr, div) -> bool:
+def _is_dividend_adjusted(close, vtr, div, recorded_on=None):
     """Drift-immune per-series probe: does Yahoo back-adjust this series for dividends?
 
     On the MOST-RECENT ex-date i carrying a meaningful dividend, measure how value_tr moved across
@@ -252,15 +252,17 @@ def _is_dividend_adjusted(close, vtr, div) -> bool:
         theo     = 1 - div[i]/close[i-1]                        # the dividend back-adjust factor
         score    = (measured - 1) / (theo - 1)                  # ~1.0 div-adjusted, ~0.0 price-only
 
-    DRIFT-IMMUNE: the most-recent ex-date has NO later dividend inside its freeze window, so the
-    adjacent-bar (i-1, i) value_tr ratio isolates exactly this event's factor regardless of how
-    stale the shared future-dividend tail is (the two adjacent bars share a freeze vintage). Verified
-    score 1.000 (dividend-adjusted: US ETFs/stocks, continental EU) vs 0.010 (London price-only),
-    identical fresh and stale.
+    DRIFT-IMMUNE only when bars i-1 and i come from the SAME pull (equal ``recorded_on``): then the
+    stale future-dividend tail is common to both and cancels. When the vintage boundary falls exactly
+    on the ex-date the measured step is the boundary, not the dividend (px_zab_wa_daily 2026-12-19:
+    score ~0 on a dividend-adjusted name), so with ``recorded_on`` given such an ex-date is skipped
+    and an older one is probed. Verified score 1.000 (dividend-adjusted: US ETFs/stocks, continental
+    EU) vs 0.010 (London price-only).
 
-    Returns False when there is no usable ex-date (a no-dividend series, where the reconstruction
-    equals value_tr anyway, so keeping value_tr loses nothing) -- the safe default.
+    Returns True / False, or None when there is no clean probe (no ex-date, only tiny ones, or only
+    ex-dates on a vintage boundary) -- the caller decides.
     """
+    same = recorded_on if recorded_on and len(recorded_on) == len(close) else None
     n = len(close)
     for i in range(n - 1, 0, -1):
         d, cp, ci = div[i], close[i - 1], close[i]
@@ -269,6 +271,8 @@ def _is_dividend_adjusted(close, vtr, div) -> bool:
         vp, vi = vtr[i - 1], vtr[i]
         if not (vp and vp > 0 and vi and vi > 0):
             continue
+        if same is not None and same[i] != same[i - 1]:
+            continue                             # vintage boundary on the ex-date -> not a clean probe
         if d / cp < _TR_MIN_DIV_FRACTION:        # too small to discriminate cleanly -> older ex-date
             continue
         theo = 1.0 - d / cp
@@ -277,53 +281,60 @@ def _is_dividend_adjusted(close, vtr, div) -> bool:
         measured = (vp / cp) / (vi / ci)
         score = (measured - 1.0) / (theo - 1.0)
         return score >= _TR_DISCRIMINATOR_THRESHOLD
-    return False
+    return None
 
 
 def _belt_diverges(recon, vtr, recorded_on) -> bool:
-    """Best-effort backstop: on the FRESH cohort (bars whose recorded_on is within _TR_BELT_FRESH_DAYS
-    of the latest recorded_on -- where value_tr == live yfinance), the reconstruction must track
-    value_tr. A gap > _TR_BELT_TOL there means broken dividend data or an unfaithful series not yet
-    pinned in _UNFAITHFUL_SERIES -> fall back to value_tr.
+    """Best-effort backstop: inside every FRESH pull (bars sharing one recorded_on, recorded within
+    _TR_BELT_FRESH_DAYS of the latest) value_tr == live yfinance up to ONE common constant, so
+    value_tr / recon must be flat across that pull. A spread > _TR_BELT_TOL means broken dividend data
+    or an unfaithful series not yet pinned in _UNFAITHFUL_SERIES -> fall back to value_tr.
+
+    The comparison is WITHIN a pull, never of LEVELS across pulls (fixed 2026-12-19): a dividend larger
+    than the tolerance leaves the bars just behind the 1mo window recently recorded AND stale, so the
+    old level test saw the drift it exists to survive and returned the STALE value_tr (45 series that
+    day: PDBC -33.4pp, EWY -18.1pp over 12 months, plus JEPQ, COST, EWT...).
 
     NOT a complete newcomer-catcher: a series whose textbook error lives only in OLD ex-dates looks
     fine on the fresh cohort (that is exactly why _UNFAITHFUL_SERIES is a curated list refreshed by an
-    offline faithfulness sweep). This catches gross / recent divergence only. The 2% tol is deliberately
-    above the ~0.4% a legitimate drift correction (FAN-style transiently-stale archive tip) shows, so
-    the belt never undoes a real correction. Disabled (False) when recorded_on is unavailable."""
+    offline faithfulness sweep). Disabled (False) when recorded_on is unavailable."""
     if not recorded_on or len(recorded_on) != len(recon):
         return False
-    parsed = []
-    for ro in recorded_on:
+    parsed = {}
+    for ro in set(recorded_on):
         try:
-            parsed.append(date.fromisoformat(ro) if ro else None)
+            parsed[ro] = date.fromisoformat(ro) if ro else None
         except (ValueError, TypeError):
-            parsed.append(None)
-    valid = [p for p in parsed if p is not None]
+            parsed[ro] = None
+    valid = [p for p in parsed.values() if p is not None]
     if not valid:
         return False
     latest = max(valid)
+    span = {}                                    # recorded_on -> [min, max] of value_tr / recon
     for j in range(len(recon)):
-        p = parsed[j]
+        p = parsed[recorded_on[j]]
         if p is None or (latest - p).days > _TR_BELT_FRESH_DAYS:
             continue
-        b = vtr[j]
-        if b and b > 0 and abs(recon[j] - b) / abs(b) > _TR_BELT_TOL:
-            return True
-    return False
+        b, rc = vtr[j], recon[j]
+        if not (b and b > 0 and rc and rc > 0):
+            continue
+        q = b / rc
+        lo_hi = span.setdefault(recorded_on[j], [q, q])
+        lo_hi[0], lo_hi[1] = min(lo_hi[0], q), max(lo_hi[1], q)
+    return any(hi / lo - 1.0 > _TR_BELT_TOL for lo, hi in span.values())
 
 
 def _total_return_close(close, vtr, div, *, series_id=None, recorded_on=None) -> list:
     """Drift-proof total-return Close for one series (chronological close/value_tr/dividend lists).
 
     Three safety layers decide between the dividend reconstruction and the stored value_tr:
-      1. PRICE-ONLY / no usable dividend (Yahoo's adjclose ignores dividends -- London .L) ->
-         keep value_tr (_is_dividend_adjusted is False; no drift exists for a price-only series).
+      1. PRICE-ONLY (Yahoo's adjclose ignores dividends -- London .L) -> keep value_tr
+         (_is_dividend_adjusted is False; no drift exists for a price-only series). No clean probe
+         (None): reconstruct, except on London, where price-only is the rule.
       2. KNOWN-UNFAITHFUL series (_UNFAITHFUL_SERIES: Yahoo's historical factor != textbook for a
          curated set of continental-EU names) -> keep value_tr (== live yfinance; recon would be a
          regression). The single-ex-date discriminator cannot see these, hence the pinned list.
-      3. FRESH-COHORT belt (_belt_diverges): a gross recon-vs-value_tr gap on recently-recorded bars
-         -> keep value_tr (broken data / an unpinned unfaithful newcomer).
+      3. FRESH-PULL belt (_belt_diverges): value_tr / recon not flat inside one recent pull -> keep value_tr (broken data / an unpinned unfaithful newcomer).
     Otherwise rebuild from close + the FORWARD dividend stream
         tr[t] = close[t] * PROD_{ex-date i > t} (1 - div[i]/close[i-1])
     which never reads the stale value_tr level -> drift-proof, == auto_adjust=True to ~1e-6.
@@ -339,8 +350,11 @@ def _total_return_close(close, vtr, div, *, series_id=None, recorded_on=None) ->
         d = div[k]
         if d and d > 0 and k - 1 >= 0 and close[k - 1] and close[k - 1] > 0:
             cum *= (1.0 - d / close[k - 1])
-    if not _is_dividend_adjusted(close, vtr, div):
-        return list(vtr)                          # 1. price-only (London .L) / no usable dividends
+    adjusted = _is_dividend_adjusted(close, vtr, div, recorded_on)
+    if adjusted is None:
+        adjusted = any(div) and not str(series_id or "").endswith("_l_daily")
+    if not adjusted:
+        return list(vtr)                          # 1. price-only (London .L) / no dividends
     if series_id in _UNFAITHFUL_SERIES:
         return list(vtr)                          # 2. Yahoo's factor != textbook for this name
     if _belt_diverges(recon, vtr, recorded_on):

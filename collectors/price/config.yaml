@@ -47,6 +47,8 @@ settings:
                                  # now covers the ETF family too (run._heal_families). P8 (stock daily CI) MUST design a split-aware
                                  # re-heal (split_factor-tip-change -> per-symbol `run --period max`, or
                                  # a scheduled monthly full stock re-pull) BEFORE turning stock CI on.
+                                 # (2026-12-19: such a consumer reads datacore.archive.read_tr,
+                                 # never the stored value_tr; 851 series had the step that day.)
                                  # A consumer needing an
                                  # EXACT total-return series must recompute value_tr from the stored
                                  # `close` + `dividend` (reconstructible to ~0.03%), or a periodic
