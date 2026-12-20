@@ -14,6 +14,10 @@ Yahoo keeps ~730 days of hourly prices; older bars are rebuilt once from the NEX
 
 THE CHECK. In a sound bar the close lies next to the NEXT open, in a spoiled one next to its
 OWN open. ``looks_shifted`` compares the two distances: no threshold, no second source.
+
+THE SECOND CHECK. ``spikes`` names the days a rate jumps 3% and is back the next day. Over
+1996-2026 that is ten days in the three pairs, all ten vendor errors (a bar of another date or
+a bad tick) by the ECB rate, and no real move. EUR/USD and USD/JPY: repaired in fx_repair.py.
 """
 from __future__ import annotations
 
@@ -23,6 +27,8 @@ DEFECT_FROM = "2010-08-04"      # first spoiled daily bar (EURUSD=X and USDJPY=X
 HOURLY_PERIODS = {"1d", "5d", "1mo", "3mo", "6mo", "1y", "2y"}
 MIN_PAIRS = 12                  # fewer consecutive bars -> no verdict
 CHECK_PAIRS = 20                # one month of daily bars, what the daily pull brings
+SPIKE = 0.03                    # out and back within a day: never a real move in 30 years
+SPIKE_BARS = 250                # the stored series (verify v8b): the last year, where bars arrive
 ARCHIVE_PAIRS = 60              # the stored series (verify v8a): no false alarm since 2010
 
 
@@ -41,6 +47,18 @@ def looks_shifted(bars: list[dict], *, last: int = CHECK_PAIRS) -> bool | None:
     own = median(abs(a["close"] - a["open"]) for a, _ in pairs)
     nxt = median(abs(a["close"] - b["open"]) for a, b in pairs)
     return own < nxt
+
+
+def spikes(bars: list[dict], *, last: int | None = None) -> list[str]:
+    """Days whose close leaves by more than SPIKE and returns the next day. The tip is not judged."""
+    b = bars[-last:] if last else bars
+    out = []
+    for p, r, n in zip(b, b[1:], b[2:]):
+        go, back = r["close"] / p["close"] - 1, n["close"] / r["close"] - 1
+        if go * back < 0 and min(abs(go), abs(back)) > SPIKE \
+                and abs(n["close"] / p["close"] - 1) < min(abs(go), abs(back)) / 2:
+            out.append(r["as_of"])
+    return out
 
 
 def london_closes(hourly) -> dict:

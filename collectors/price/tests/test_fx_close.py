@@ -6,7 +6,7 @@ Fixture: the real week 09.12-18.12.2026 of EURUSD=X, rounded to 5 dp. Offline.
 import pandas as pd
 import pytest
 
-from collectors.price import fetch_prices, fx_close, fx_rebuild
+from collectors.price import fetch_prices, fx_close, fx_rebuild, fx_repair
 
 # as_of, open, high, low, close as Yahoo's daily bar gives it, true close (last hourly)
 BARS = [("2026-12-09", 1.08652, 1.08944, 1.08520, 1.08660, 1.08944),
@@ -96,3 +96,34 @@ def test_rebuild_takes_the_next_open_and_leaves_the_rest():
     assert [r["as_of"] for r in out] == [r["as_of"] for r in s[1:25]] + [s[25]["as_of"]]
     assert all(r["close"] == r["value"] == r["value_tr"] == round(n["open"], 6) for r, n in zip(out, s[2:26]))
     assert out[-1] is fresh[0]
+
+
+def test_spike_detector():
+    s = stored(shifted=False)
+    assert fx_close.spikes(s) == []
+    s[10]["close"] *= 1.10                                                   # 2008-10-08: +10% for a day
+    assert fx_close.spikes(s) == [s[10]["as_of"]]
+    assert fx_close.spikes(s, last=10) == []                                 # outside the window
+    s = stored(shifted=False)
+    for r in s[10:]:
+        r["close"] *= 1.10                                                   # a real move stays
+    assert fx_close.spikes(s) == []
+
+
+def test_repair_takes_the_swapped_bars_home():
+    ecb, bars = {}, []
+    for d in pd.bdate_range("2008-01-01", "2008-12-31"):
+        k = str(d.date())
+        ecb[k] = 1.55 if "2008-08" <= k[:7] <= "2008-08" else 1.30
+        if not "2008-08-01" <= k <= "2008-08-25" or k == "2008-08-08":
+            v = 1.55 if k in fx_repair.SWAPPED else ecb[k]
+            bars.append({"as_of": k, "open": v, "high": v, "low": v, "close": v, "source": "yfinance"})
+    out = {r["as_of"]: r for r in fx_repair.plan(bars, ecb)}
+    assert out["2008-12-08"]["close"] == 1.30 and out["2008-12-08"]["high"] == 1.30
+    assert out["2008-08-12"]["close"] == 1.55 and out["2008-08-12"]["source"] == "yfinance"
+    assert out["2008-08-13"]["source"] == "ecb" and "2008-08-02" not in out and "2008-08-08" not in out
+    view = {**{b["as_of"]: b for b in bars}, **out}
+    assert fx_repair.plan([view[k] for k in sorted(view)], ecb) == []        # a second run writes nothing
+    ecb["2008-12-09"], ecb["2008-12-08"] = 1.30, 1.20
+    with pytest.raises(RuntimeError, match="ECB"):
+        fx_repair.plan(bars, ecb)

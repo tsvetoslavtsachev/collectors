@@ -460,7 +460,8 @@ def verify(root: Path, cfg: dict, g: Gate, *, daily: bool = False) -> dict:
     recon_ok = pos_ok = anchor_ok = pcw_ok = True
     fwd = rev = 0
     bad_shape: list[tuple] = []
-    fx_shifted: list[str] = []                   # v8
+    fx_shifted: list[str] = []                   # v8a
+    fx_spikes: list[str] = []                    # v8b
     dup_sids: list[str] = []                     # seed-only (v4a)
     mismatched: list[str] = []                   # seed-only (v4b)
     bad_vintage: list[tuple] = []                # daily-only (v4a')
@@ -473,6 +474,8 @@ def verify(root: Path, cfg: dict, g: Gate, *, daily: bool = False) -> dict:
         n = len(view)
         if fx_close.is_fx(sym[sid]) and fx_close.looks_shifted(view, last=fx_close.ARCHIVE_PAIRS):
             fx_shifted.append(sid)
+        if fx_close.is_fx(sym[sid]):
+            fx_spikes += [f"{sid} {d}" for d in fx_close.spikes(view, last=fx_close.SPIKE_BARS)]
         if n == 0:
             dead.append(sid)
             summary_by_sid[sid] = ("EMPTY", "-", 0)
@@ -709,6 +712,8 @@ def verify(root: Path, cfg: dict, g: Gate, *, daily: bool = False) -> dict:
     # ---- v8 FX close: end of the day, not its start (Yahoo's daily "=X" bar, fx_close.py) ----
     g.check("v8a every FX close lies next to the next open, not to its own",
             not fx_shifted, f"shifted={fx_shifted}")
+    g.check("v8b no FX close leaves by 3% and returns the next day (a bar of another date, a bad tick)",
+            not fx_spikes, f"spikes={fx_spikes}")
 
     return {"live": len(live_sids), "dead": dead, "split_syms": split_sids,
             "spy_earliest": spy_earliest, "freshness": fresh}
