@@ -127,3 +127,17 @@ def test_repair_takes_the_swapped_bars_home():
     ecb["2008-12-09"], ecb["2008-12-08"] = 1.30, 1.20
     with pytest.raises(RuntimeError, match="ECB"):
         fx_repair.plan(bars, ecb)
+
+
+def test_cny_repair_follows_the_ecb_rate():
+    def bar(d, o, h, l, c):
+        return {"as_of": d, "open": o, "high": h, "low": l, "close": c, "source": "yfinance"}
+    s = [bar("2011-07-14", 6.46, 6.47, 6.45, 6.46), bar("2011-07-15", 6.46, 6.47, 5.863, 5.863),
+         bar("2011-07-18", 5.863, 6.468, 5.857, 6.457), bar("2011-07-19", 6.457, 6.46, 6.45, 6.458),
+         bar("2024-03-04", 7.30, 7.31, 7.29, 7.30)]
+    ecb = {"2011-07-14": 6.461, "2011-07-15": 6.463, "2011-07-18": 6.46, "2011-07-19": 6.46, "2024-03-04": 7.2}
+    out = fx_repair.plan_cny(s, ecb)
+    assert [(r["as_of"], r["open"], r["high"], r["low"], r["close"]) for r in out] == [
+        ("2011-07-15", 6.46, 6.47, 6.46, 6.463), ("2011-07-18", 6.463, 6.468, 6.457, 6.457)]
+    view = {**{r["as_of"]: r for r in s}, **{r["as_of"]: r for r in out}}
+    assert fx_repair.plan_cny([view[k] for k in sorted(view)], ecb) == []    # a second run writes nothing
