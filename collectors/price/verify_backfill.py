@@ -65,7 +65,7 @@ import yaml
 
 from datacore import archive
 
-from collectors.price import identity
+from collectors.price import fx_close, identity
 
 # A series whose latest as_of lags the UNIVERSE session by more than this many calendar days
 # is surfaced by the --daily recency gate (v2c). Generous enough that a 1-2 day seed-time
@@ -460,6 +460,7 @@ def verify(root: Path, cfg: dict, g: Gate, *, daily: bool = False) -> dict:
     recon_ok = pos_ok = anchor_ok = pcw_ok = True
     fwd = rev = 0
     bad_shape: list[tuple] = []
+    fx_shifted: list[str] = []                   # v8
     dup_sids: list[str] = []                     # seed-only (v4a)
     mismatched: list[str] = []                   # seed-only (v4b)
     bad_vintage: list[tuple] = []                # daily-only (v4a')
@@ -470,6 +471,8 @@ def verify(root: Path, cfg: dict, g: Gate, *, daily: bool = False) -> dict:
     for sid in sids:
         view = archive.read(sid, root=str(root))
         n = len(view)
+        if fx_close.is_fx(sym[sid]) and fx_close.looks_shifted(view, last=fx_close.ARCHIVE_PAIRS):
+            fx_shifted.append(sid)
         if n == 0:
             dead.append(sid)
             summary_by_sid[sid] = ("EMPTY", "-", 0)
@@ -702,6 +705,10 @@ def verify(root: Path, cfg: dict, g: Gate, *, daily: bool = False) -> dict:
     else:
         g.check("v7a identity seam not checked: no stock_identity.json + catalog.json at root",
                 True, hard=False)
+
+    # ---- v8 FX close: end of the day, not its start (Yahoo's daily "=X" bar, fx_close.py) ----
+    g.check("v8a every FX close lies next to the next open, not to its own",
+            not fx_shifted, f"shifted={fx_shifted}")
 
     return {"live": len(live_sids), "dead": dead, "split_syms": split_sids,
             "spy_earliest": spy_earliest, "freshness": fresh}

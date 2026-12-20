@@ -37,6 +37,8 @@ Cardinal rule: this deterministic path writes the numbers, never a model.
 """
 from __future__ import annotations
 
+from . import fx_close
+
 
 def _flatten(df):
     """yf.download for a single ticker can return MultiIndex (field, ticker) columns;
@@ -119,6 +121,8 @@ def fetch_one(symbol: str, *, period: str, round_dp: int,
     df = _dedup_index(_flatten(df))     # one row per date BEFORE factors/records
     if "Close" not in df.columns:
         raise RuntimeError(f"no Close column for {symbol}: {list(df.columns)}")
+    if fx_close.is_fx(symbol):          # Yahoo's daily FX Close is the START of the day
+        df = fx_close.true_close(symbol, df, period, flatten=_flatten)
 
     close = df["Close"]
     adj = df["Adj Close"] if "Adj Close" in df.columns else close
