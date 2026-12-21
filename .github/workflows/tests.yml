@@ -107,4 +107,5 @@ jobs:
         run: |
           pip install -r requirements.txt pytest
           python -m pytest -q collectors/price/tests/test_rate_futures.py collectors/price/tests/test_fx_close.py \
+            collectors/price/tests/test_late_dividends.py \
             collectors/vrm/tests/test_treasury_head.py collectors/vrm/tests/test_fetch_bridge.py collectors/vrm/tests/test_ilu3_vrashtane.py

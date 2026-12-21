@@ -37,6 +37,7 @@ from pathlib import Path
 
 import yaml
 
+from . import late_dividends
 from . import to_datacore
 from . import split_heal
 from . import reconcile
@@ -325,6 +326,14 @@ def main() -> int:
                                             | set(r2.get("files_touched") or []))
     if confirm_round or weekend:
         _report_unconfirmed(pushed)
+
+    # LATE DIVIDENDS (21.12.2026): the weekend daily re-reads the dividends of the last months, for
+    # the ones Yahoo publishes after the one-month window. Its own failure never costs the prices.
+    if mode != "mock" and ("--late-dividends" in args or ("--daily" in args and weekend)):
+        try:
+            late_dividends.sweep(cfg, [r["series_id"] for r in pushed if r.get("ok")])
+        except Exception as e:  # noqa: BLE001 -- the prices are already written
+            print(f"  !! late dividends: sweep failed ({type(e).__name__}: {e}); next weekend retries")
 
     wrote = [r for r in pushed if r.get("ok")]
     skipped = [r for r in pushed if not r.get("ok")]

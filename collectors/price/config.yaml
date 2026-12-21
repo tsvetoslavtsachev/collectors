@@ -54,6 +54,8 @@ settings:
                                  # `close` + `dividend` (reconstructible to ~0.03%), or a periodic
                                  # (e.g. monthly) `run --period max` can re-heal value_tr across
                                  # history at bounded frequency. P1 _NON_VALUE_KEYS stays untouched.
+  dividend_lookback: "6mo"       # the weekend re-read of dividends only (late_dividends.py): Japan and
+                                 # Korea name the amount up to months after the ex-date
   spot_check_period: "1mo"       # short window for the Gate 2 live spot-check (a few ETFs)
   round_dp: 6                    # price rounding (matches the VRM collector); volume stays int
   source: "yfinance"
