@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-26 05:01 UTC",
+ "generated_at": "2026-12-26 08:19 UTC",
  "raw": {
   "prices": {
    "ok": true,
@@ -4589,29 +4589,25 @@
    "series_id": "oil_brent_m1_m2",
    "rows": 64,
    "as_of": "2026-12-24",
-   "source": "yfinance",
-   "revisions": "settled 1"
+   "source": "yfinance"
   },
   {
    "series_id": "oil_brent_wti_spread",
    "rows": 251,
    "as_of": "2026-12-24",
-   "source": "yfinance",
-   "revisions": "settled 1"
+   "source": "yfinance"
   },
   {
    "series_id": "oil_wti_close",
    "rows": 251,
    "as_of": "2026-12-24",
-   "source": "yfinance",
-   "revisions": "settled 1"
+   "source": "yfinance"
   },
   {
    "series_id": "oil_brent_close",
    "rows": 251,
    "as_of": "2026-12-24",
-   "source": "yfinance",
-   "revisions": "settled 1"
+   "source": "yfinance"
   },
   {
    "series_id": "oil_hormuz_transit_pct",
