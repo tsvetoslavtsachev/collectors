@@ -1,36 +1,25 @@
 {
- "generated_at": "2026-12-23 20:54 UTC",
+ "generated_at": "2026-12-26 05:01 UTC",
  "raw": {
   "prices": {
    "ok": true,
    "settle": {
     "wti": {
      "contract": "CLG27.NYM",
-     "as_of": "2026-12-23",
-     "flat": 81.44,
-     "settled": 81.44,
+     "as_of": "2026-12-24",
+     "flat": 80.93,
+     "settled": 80.93,
      "delta": 0.0
     },
     "brent": {
      "contract": "BZG27.NYM",
-     "as_of": "2026-12-23",
-     "flat": 88.55,
-     "settled": 90.73,
-     "delta": 2.18,
-     "roll_ambiguous": true,
-     "alt_contract": "BZH27.NYM",
-     "alt_value": 88.55
+     "as_of": "2026-12-24",
+     "flat": 90.8,
+     "settled": 90.8,
+     "delta": 0.0
     }
    },
    "wti_closes": [
-    [
-     "2025-12-23",
-     58.38
-    ],
-    [
-     "2025-12-24",
-     58.35
-    ],
     [
      "2025-12-26",
      56.74
@@ -1029,19 +1018,15 @@
     ],
     [
      "2026-12-23",
-     81.44
+     81.29
+    ],
+    [
+     "2026-12-24",
+     80.93
     ]
    ],
-   "wti_last": 81.44,
+   "wti_last": 80.93,
    "brent_closes": [
-    [
-     "2025-12-23",
-     62.38
-    ],
-    [
-     "2025-12-24",
-     62.24
-    ],
     [
      "2025-12-26",
      60.64
@@ -2040,18 +2025,14 @@
     ],
     [
      "2026-12-23",
-     90.73
+     90.65
+    ],
+    [
+     "2026-12-24",
+     90.8
     ]
    ],
    "bw_spread_series": [
-    [
-     "2025-12-23",
-     4.0
-    ],
-    [
-     "2025-12-24",
-     3.89
-    ],
     [
      "2025-12-26",
      3.9
@@ -3050,21 +3031,17 @@
     ],
     [
      "2026-12-23",
-     9.29
+     9.36
+    ],
+    [
+     "2026-12-24",
+     9.87
     ]
    ],
-   "bw_last": 9.29,
+   "bw_last": 9.87,
    "m1_ticker": "BZG27.NYM",
    "m2_ticker": "BZH27.NYM",
    "spread_series": [
-    [
-     "2026-09-23",
-     2.09
-    ],
-    [
-     "2026-09-24",
-     2.19
-    ],
     [
      "2026-09-25",
      1.66
@@ -3315,11 +3292,15 @@
     ],
     [
      "2026-12-23",
-     2.18
+     2.2
+    ],
+    [
+     "2026-12-24",
+     2.58
     ]
    ],
-   "spread_last": 2.18,
-   "brent_m1_last": 90.73
+   "spread_last": 2.58,
+   "brent_m1_last": 90.8
   },
   "hormuz": {
    "ok": true,
@@ -4566,7 +4547,7 @@
  "scores": {
   "S1": {
    "state": "BULL",
-   "value": "M1−M2 = +2.18 $/б (BZG27.NYM−BZH27.NYM)",
+   "value": "M1−M2 = +2.58 $/б (BZG27.NYM−BZH27.NYM)",
    "detail": "праг ✅ ≥ 1.50 устойчиво 5 дни; ❌ ≤ 0.50 устойчиво 5 дни"
   },
   "S2": {
@@ -4586,14 +4567,14 @@
   },
   "S6": {
    "state": "BULL",
-   "value": "Brent−WTI = +9.29 $/б (предвоенно ~3.5; априлски пик ~11)",
+   "value": "Brent−WTI = +9.87 $/б (предвоенно ~3.5; априлски пик ~11)",
    "detail": "✅ ≥ 8 устойчиво 5 дни — вносният регион се задушава; ❌ ≤ 2 устойчиво 5 дни — атлантическият басейн се справя"
   }
  },
  "falsifier": {
   "dead": false,
   "confirm": false,
-  "text": "WTI 81.44. Под 80: 0/15 затваряния · Над 95: 0/5 затваряния"
+  "text": "WTI 80.93. Под 80: 0/15 затваряния · Над 95: 0/5 затваряния"
  },
  "composite": {
   "verdict": "PROVEN",
@@ -4606,27 +4587,31 @@
  "datacore": [
   {
    "series_id": "oil_brent_m1_m2",
-   "rows": 65,
-   "as_of": "2026-12-23",
-   "source": "yfinance"
+   "rows": 64,
+   "as_of": "2026-12-24",
+   "source": "yfinance",
+   "revisions": "settled 1"
   },
   {
    "series_id": "oil_brent_wti_spread",
-   "rows": 252,
-   "as_of": "2026-12-23",
-   "source": "yfinance"
+   "rows": 251,
+   "as_of": "2026-12-24",
+   "source": "yfinance",
+   "revisions": "settled 1"
   },
   {
    "series_id": "oil_wti_close",
-   "rows": 252,
-   "as_of": "2026-12-23",
-   "source": "yfinance"
+   "rows": 251,
+   "as_of": "2026-12-24",
+   "source": "yfinance",
+   "revisions": "settled 1"
   },
   {
    "series_id": "oil_brent_close",
-   "rows": 252,
-   "as_of": "2026-12-23",
-   "source": "yfinance"
+   "rows": 251,
+   "as_of": "2026-12-24",
+   "source": "yfinance",
+   "revisions": "settled 1"
   },
   {
    "series_id": "oil_hormuz_transit_pct",
@@ -4644,8 +4629,7 @@
    "series_id": "oil_cot_wti_mm_pctile",
    "rows": 52,
    "as_of": "2026-12-21",
-   "source": "cftc",
-   "revisions": "recomputed n=48 max_abs=0.2"
+   "source": "cftc"
   }
  ]
 }
